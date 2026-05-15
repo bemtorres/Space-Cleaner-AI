@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Cleaner AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="titlebar">
+      <div class="titlebar-left">
+        <img src="icons/icon-16x16.png" alt="" class="titlebar-icon">
+        <span class="titlebar-text">Space Cleaner AI</span>
+      </div>
+      <div class="titlebar-buttons">
+        <button class="tb-btn" onclick="window.electron.send('window-minimize')">─</button>
+        <button class="tb-btn" onclick="window.electron.send('window-maximize')">□</button>
+        <button class="tb-btn tb-close" onclick="window.electron.send('window-close')">×</button>
+      </div>
+    </div>
+
+    <div class="main-layout">
+      <aside class="sidebar">
+        <div class="sidebar-menu">
+          <div class="menu-item active" data-section="uninstaller">
+            <span class="menu-icon">📦</span>
+            <span>Desinstalador</span>
+          </div>
+          <div class="menu-item" data-section="drivers">
+            <span class="menu-icon"></span>
+            <span>Controladores</span>
+          </div>
+          <div class="menu-item" data-section="system">
+            <span class="menu-icon">💻</span>
+            <span>Informacion del sistema</span>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          <div class="menu-item" data-section="settings">
+            <span class="menu-icon">⚙</span>
+            <span>Configuracion</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content-area">
+        <!-- Uninstaller Section -->
+        <section id="uninstaller-section" class="section active">
+          <div class="section-header">
+            <h1>Desinstala las apps que ya no necesitas.</h1>
+            <p class="section-desc">Selecciona las aplicaciones que deseas desinstalar.</p>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <label class="checkbox-wrapper select-all-wrapper">
+                <input type="checkbox" id="select-all-apps">
+                <span class="checkmark"></span>
+                <span>Todo</span>
+                <span class="sort-arrow">⌄</span>
+              </label>
+            </div>
+            <div class="toolbar-right">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-apps" placeholder="Buscar aplicaciones...">
+              </div>
+              <button class="btn-refresh" onclick="loadPrograms()">⟳</button>
+              <button class="btn-uninstall-selected" id="uninstall-selected-btn" disabled>
+                Desinstalar seleccionadas
+              </button>
+            </div>
+          </div>
+
+          <div class="table-header">
+            <div class="col-app" style="flex: 3;">Aplicacion</div>
+            <div class="col-date" data-sort="installDate">Instalado <span class="sort-icon"></span></div>
+            <div class="col-usage">Uso</div>
+            <div class="col-size" data-sort="sizeKB">Tamaño <span class="sort-icon">⬍</span></div>
+            <div class="col-actions"></div>
+          </div>
+
+          <div class="apps-list" id="apps-list">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Cargando aplicaciones instaladas...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Drivers Section -->
+        <section id="drivers-section" class="section">
+          <div class="section-header">
+            <h1>Actualizador de controladores</h1>
+            <p class="section-desc">Mantén tus controladores actualizados para un mejor rendimiento.</p>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <span class="drivers-summary">
+                <span id="drivers-count">0</span> controladores encontrados
+              </span>
+            </div>
+            <div class="toolbar-right">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-drivers" placeholder="Buscar controladores...">
+              </div>
+              <button class="btn-refresh" onclick="loadDrivers()">⟳</button>
+              <button class="btn-scan-drivers" onclick="scanDriverUpdates()">
+                🔍 Buscar actualizaciones
+              </button>
+            </div>
+          </div>
+
+          <div class="table-header">
+            <div class="col-app" style="flex: 3;">Controlador</div>
+            <div class="col-manufacturer">Fabricante</div>
+            <div class="col-version">Version</div>
+            <div class="col-date">Fecha</div>
+            <div class="col-status">Estado</div>
+            <div class="col-actions"></div>
+          </div>
+
+          <div class="apps-list" id="drivers-list">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Cargando controladores...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- System Info Section -->
+        <section id="system-section" class="section">
+          <div class="section-header">
+            <h1>Informacion del sistema</h1>
+          </div>
+          <div class="system-info-grid" id="system-info-grid">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Cargando informacion del sistema...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings-section" class="section">
+          <div class="settings-container">
+            <h1 class="settings-title">Configuracion</h1>
+            <div class="settings-tabs">
+              <div class="settings-tab active" data-settings-tab="general">
+                <span class="settings-tab-icon">🏠</span>
+                <span>General</span>
+              </div>
+              <div class="settings-tab" data-settings-tab="appearance">
+                <span class="settings-tab-icon">🎨</span>
+                <span>Apariencia</span>
+              </div>
+              <div class="settings-tab" data-settings-tab="updates">
+                <span class="settings-tab-icon">🔄</span>
+                <span>Actualizaciones</span>
+              </div>
+              <div class="settings-tab" data-settings-tab="privacy">
+                <span class="settings-tab-icon">🔒</span>
+                <span>Privacidad</span>
+              </div>
+              <div class="settings-tab" data-settings-tab="about">
+                <span class="settings-tab-icon">ℹ</span>
+                <span>Acerca de</span>
+              </div>
+            </div>
+
+            <div class="settings-content">
+              <!-- General Tab -->
+              <div id="settings-general" class="settings-panel active">
+                <h3>Configuracion General</h3>
+                <div class="setting-group">
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Iniciar con Windows</span>
+                      <span class="setting-desc">Iniciar Space Cleaner AI automaticamente al encender el equipo</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-startup">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Minimizar a la bandeja</span>
+                      <span class="setting-desc">Minimizar a la bandeja del sistema en lugar de la barra de tareas</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-tray">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Confirmar antes de desinstalar</span>
+                      <span class="setting-desc">Mostrar confirmacion antes de desinstalar aplicaciones</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-confirm" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Appearance Tab -->
+              <div id="settings-appearance" class="settings-panel">
+                <h3>Apariencia</h3>
+                <div class="setting-group">
+                  <div class="setting-item-row">
+                    <span class="setting-label">
+                      <span class="setting-name">Modo de tema</span>
+                      <span class="setting-desc">Selecciona entre modo oscuro y claro</span>
+                    </span>
+                    <div class="theme-mode-selector">
+                      <button class="theme-mode-btn active" data-mode="dark">🌙 Oscuro</button>
+                      <button class="theme-mode-btn" data-mode="light">☀ Claro</button>
+                    </div>
+                  </div>
+                  <div class="setting-item-row">
+                    <span class="setting-label">
+                      <span class="setting-name">Color de acento</span>
+                      <span class="setting-desc">Elige el color principal de la interfaz</span>
+                    </span>
+                    <div class="accent-colors">
+                      <button class="accent-color active" data-color="#ff6b35" style="background:#ff6b35" title="Naranja"></button>
+                      <button class="accent-color" data-color="#e94560" style="background:#e94560" title="Rojo"></button>
+                      <button class="accent-color" data-color="#34a853" style="background:#34a853" title="Verde"></button>
+                      <button class="accent-color" data-color="#4285f4" style="background:#4285f4" title="Azul"></button>
+                      <button class="accent-color" data-color="#9c27b0" style="background:#9c27b0" title="Morado"></button>
+                      <button class="accent-color" data-color="#00bcd4" style="background:#00bcd4" title="Cyan"></button>
+                      <button class="accent-color" data-color="#ff9800" style="background:#ff9800" title="Amarillo"></button>
+                      <button class="accent-color" data-color="#607d8b" style="background:#607d8b" title="Gris"></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Updates Tab -->
+              <div id="settings-updates" class="settings-panel">
+                <h3>Actualizaciones</h3>
+                <div class="setting-group">
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Buscar actualizaciones automaticamente</span>
+                      <span class="setting-desc">Verificar actualizaciones al iniciar la aplicacion</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-auto-update" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                  <div class="setting-item-row">
+                    <span class="setting-label">
+                      <span class="setting-name">Version actual</span>
+                      <span class="setting-desc">Space Cleaner AI v0.1.0</span>
+                    </span>
+                    <button class="btn-check-update" onclick="checkForUpdates()">Verificar actualizaciones</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Privacy Tab -->
+              <div id="settings-privacy" class="settings-panel">
+                <h3>Privacidad</h3>
+                <div class="setting-group">
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Enviar datos de uso</span>
+                      <span class="setting-desc">Ayuda a mejorar la aplicacion enviando datos anonimos de uso</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-telemetry">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                  <label class="setting-item">
+                    <span class="setting-label">
+                      <span class="setting-name">Historial de busquedas</span>
+                      <span class="setting-desc">Guardar el historial de busquedas realizadas</span>
+                    </span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="setting-history" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </label>
+                  <div class="setting-item-row">
+                    <span class="setting-label">
+                      <span class="setting-name">Limpiar datos</span>
+                      <span class="setting-desc">Eliminar todos los datos almacenados localmente</span>
+                    </span>
+                    <button class="btn-clear-data" onclick="clearAllData()">Limpiar datos</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- About Tab -->
+              <div id="settings-about" class="settings-panel">
+                <div class="about-section">
+                  <div class="about-logo">
+                    <img src="icons/icon-64x64.png" alt="Space Cleaner AI" class="about-logo-icon">
+                    <div class="about-info">
+                      <h2>Space Cleaner AI</h2>
+                      <p class="about-version">Version 0.1.0-beta | SCAI</p>
+                    </div>
+                  </div>
+                  <p class="about-copyright">Copyright © 2026 Space Cleaner AI. Todos los derechos reservados.</p>
+<!-- 
+                  <div class="about-links">
+                    <h4>Web</h4>
+                    <a href="#" class="about-link">Sitio web de Space Cleaner AI</a>
+                    <a href="#" class="about-link">Novedades y consejos sobre el producto</a>
+                  </div>
+
+                  <div class="about-links">
+                    <h4>Informacion legal</h4>
+                    <a href="#" class="about-link">Aviso general de privacidad</a>
+                    <a href="#" class="about-link">Acuerdo de licencia y servicios</a>
+                    <a href="#" class="about-link">Agradecimientos</a>
+                  </div> -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="context-menu" class="context-menu hidden">
+    <div class="context-item danger" data-action="uninstall">Desinstalar</div>
+    <div class="context-divider"></div>
+    <div class="context-item" data-action="open-location">Abrir ubicacion de instalacion</div>
+    <div class="context-item" data-action="copy-info">Copiar informacion</div>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">Confirmar</h2>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn-modal btn-danger" id="modal-confirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
